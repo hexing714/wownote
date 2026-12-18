@@ -1,0 +1,22 @@
+<Bindings>
+    <Binding name="WOWNOTE_TOGGLE" header="WOWNOTE" category="ADDONS">
+        if WowNote and WowNote.ToggleMainFrame then
+            WowNote:ToggleMainFrame()
+        end
+    </Binding>
+    <Binding name="WOWNOTE_CAPTURE_HOVER" category="ADDONS">
+        if WowNote and WowNote.CaptureHoveredTooltip then
+            WowNote:CaptureHoveredTooltip()
+        end
+    </Binding>
+    <Binding name="WOWNOTE_NEW_PAGE" category="ADDONS">
+        if WowNote and WowNote.CreateNewPageAndOpen then
+            WowNote:CreateNewPageAndOpen()
+        end
+    </Binding>
+    <Binding name="WOWNOTE_DIAG" category="ADDONS">
+        if WowNote and WowNote.OpenDiagWindow then
+            WowNote:OpenDiagWindow()
+        end
+    </Binding>
+</Bindings>

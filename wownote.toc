@@ -1,0 +1,41 @@
+## Interface: 16001
+## Title: wownote
+## Title-zhCN: wownote 魔兽记事本
+## Notes: In-game multi-page notepad and checklist with quick entity capture for WoW Forever 1.60.1
+## Notes-zhCN: 面向魔兽世界无限服的多页记事本与清单插件，支持悬停抓取、Shift+点击拦截与诊断调试
+## Author: wownote
+## Version: 1.0.0
+## SavedVariables: WowNoteDB
+## SavedVariablesPerCharacter: WowNoteCharDB
+
+# Core Foundation
+Core\Init.lua
+Locales\enUS.lua
+Locales\zhCN.lua
+Core\SecretGuard.lua
+Core\RingBuffer.lua
+Core\Logger.lua
+Core\Storage.lua
+Core\NoteManager.lua
+Core\Codec.lua
+Core\ShareTransport.lua
+
+# Capture Layer
+Capture\ContextProvider.lua
+Capture\MapCapture.lua
+Capture\TooltipCapture.lua
+Capture\LinkHook.lua
+
+# UI Layer
+UI\Theme.lua
+UI\Dialogs.lua
+UI\Sidebar.lua
+UI\TextEditor.lua
+UI\ChecklistEditor.lua
+UI\QuickInsertBar.lua
+UI\MainFrame.lua
+UI\MinimapButton.lua
+
+# Self-Test & Bootstrap
+Core\SelfTest.lua
+Core\Bootstrap.lua
