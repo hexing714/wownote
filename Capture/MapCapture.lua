@@ -11,6 +11,7 @@ local MapCapture = {
 --------------------------------------------------------------------------------
 -- User Waypoint (C_Map.GetUserWaypoint)
 --------------------------------------------------------------------------------
+-- Read the player's active World Map user waypoint and format its coordinates and hyperlink.
 function MapCapture:GetUserWaypoint()
     local SG = ns.SecretGuard
     if not (_G.C_Map and _G.C_Map.HasUserWaypoint and _G.C_Map.GetUserWaypoint) then
@@ -75,6 +76,7 @@ end
 --------------------------------------------------------------------------------
 -- World Map Cursor Coordinate Extraction
 --------------------------------------------------------------------------------
+-- Extract the normalized cursor position on the open WorldMapFrame as map coordinates.
 function MapCapture:GetWorldMapCursorCoords()
     local SG = ns.SecretGuard
     local wmf = _G and _G.WorldMapFrame
@@ -126,6 +128,7 @@ end
 --------------------------------------------------------------------------------
 -- Zero-Taint WorldMap Integration (Ctrl+Shift+Click & Toolbar Button)
 --------------------------------------------------------------------------------
+-- Attach secure Ctrl+Shift+Click coordinate capture and a toolbar button to WorldMapFrame.
 function MapCapture:Init()
     if self._hooked then
         return

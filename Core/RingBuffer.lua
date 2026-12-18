@@ -6,6 +6,7 @@ end
 local RingBuffer = {}
 RingBuffer.__index = RingBuffer
 
+-- Create a new fixed-capacity ring buffer instance.
 function RingBuffer.New(capacity)
     local cap = tonumber(capacity) or 100
     if cap < 1 then
@@ -20,14 +21,17 @@ function RingBuffer.New(capacity)
     return self
 end
 
+-- Return the maximum capacity of the ring buffer.
 function RingBuffer:Capacity()
     return self._cap
 end
 
+-- Return the current number of stored elements.
 function RingBuffer:Count()
     return self._count
 end
 
+-- Append an item to the buffer, overwriting the oldest entry when full.
 function RingBuffer:Push(item)
     if self._count < self._cap then
         self._count = self._count + 1
@@ -39,7 +43,7 @@ function RingBuffer:Push(item)
     end
 end
 
--- 1 = oldest, Count() = newest
+-- Retrieve an item by 1-based chronological index (1 = oldest, Count() = newest).
 function RingBuffer:Get(index)
     if index < 1 or index > self._count then
         return nil
@@ -48,7 +52,7 @@ function RingBuffer:Get(index)
     return self._data[idx]
 end
 
--- 1 = newest, Count() = oldest
+-- Retrieve an item by 1-based reverse index (1 = newest, Count() = oldest).
 function RingBuffer:GetNewest(index)
     if index < 1 or index > self._count then
         return nil
@@ -56,6 +60,7 @@ function RingBuffer:GetNewest(index)
     return self:Get(self._count - index + 1)
 end
 
+-- Export all stored items into a new array ordered from oldest to newest.
 function RingBuffer:ToArray()
     local out = {}
     for i = 1, self._count do
@@ -64,6 +69,7 @@ function RingBuffer:ToArray()
     return out
 end
 
+-- Export all stored items into a new array ordered from newest to oldest.
 function RingBuffer:ToArrayNewestFirst()
     local out = {}
     for i = 1, self._count do
@@ -72,6 +78,7 @@ function RingBuffer:ToArrayNewestFirst()
     return out
 end
 
+-- Find the newest item matching the given predicate function.
 function RingBuffer:Find(predicate)
     if type(predicate) ~= "function" then
         return nil
@@ -85,6 +92,7 @@ function RingBuffer:Find(predicate)
     return nil
 end
 
+-- Remove all items and reset the ring buffer indices.
 function RingBuffer:Clear()
     self._data = {}
     self._head = 1

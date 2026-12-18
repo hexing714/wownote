@@ -5,6 +5,7 @@ end
 
 local QuickInsertBar = {}
 
+-- Create the collapsible quick-insert toolbar for capturing live game entities.
 function QuickInsertBar:Create(parent)
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -13,12 +14,14 @@ function QuickInsertBar:Create(parent)
     bar:SetHeight(30)
     Theme.ApplyBackdrop(bar, Theme.Colors.bgToolbar, Theme.Colors.border)
 
+    -- Emit a status bar notification message.
     local function notify(msg, kind)
         if ns.EventBus then
             ns.EventBus:Emit("STATUS_NOTICE", msg, kind or "info")
         end
     end
 
+    -- Display a combat Secret Value notice or fallback warning when entity capture fails.
     local function handleCaptureError(err, fallbackMsg)
         if err == "secret" then
             notify(L.STATUS_COMBAT_SECRET or "Restricted in combat", "warn")

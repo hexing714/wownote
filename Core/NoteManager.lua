@@ -10,12 +10,14 @@ local NoteManager = {
     _activePageId = nil,
 }
 
+-- Generate a unique ID combining prefix, current timestamp, and sequence number.
 local function generateId(prefix)
     NoteManager._idSeq = NoteManager._idSeq + 1
     local ts = ns.GetTimestamp and ns.GetTimestamp() or os.time()
     return string.format("%s_%d_%d", prefix, ts, NoteManager._idSeq)
 end
 
+-- Initialize NoteManager with storage, repair page ordering, and ensure an active page exists.
 function NoteManager:Init(storage)
     self._storage = storage or ns.Storage
     self._undoStacks = {}
@@ -38,6 +40,7 @@ function NoteManager:Init(storage)
     end
 end
 
+-- Create an isolated NoteManager instance backed by a custom storage table (used in tests).
 function NoteManager:CreateInstance(storage)
     local inst = setmetatable({
         _storage = storage,
@@ -49,10 +52,12 @@ function NoteManager:CreateInstance(storage)
     return inst
 end
 
+-- Return the underlying account or character storage table for a given scope.
 function NoteManager:_GetStore(scope)
     return self._storage:GetScopeStore(scope)
 end
 
+-- Deduplicate and synchronize pageOrder arrays with stored page maps across all scopes.
 function NoteManager:RepairPageOrders()
     local scopes = { "account", "char" }
     for s = 1, #scopes do
@@ -82,6 +87,7 @@ function NoteManager:RepairPageOrders()
     end
 end
 
+-- Look up a page by ID across account and character stores, returning the page and its scope.
 function NoteManager:GetPage(pageId)
     if not pageId or not self._storage then
         return nil
@@ -99,6 +105,7 @@ function NoteManager:GetPage(pageId)
     return nil, nil
 end
 
+-- Return the currently active page ID, resolving a default if unset or deleted.
 function NoteManager:GetActivePageId()
     if self._activePageId and self:GetPage(self._activePageId) then
         return self._activePageId
@@ -107,6 +114,7 @@ function NoteManager:GetActivePageId()
     return self._activePageId
 end
 
+-- Return the currently active page object.
 function NoteManager:GetActivePage()
     local id = self:GetActivePageId()
     if not id then
@@ -115,6 +123,7 @@ function NoteManager:GetActivePage()
     return self:GetPage(id)
 end
 
+-- Switch the active page, trim inactive undo stacks, persist last viewed ID, and emit event.
 function NoteManager:SetActivePage(pageId)
     local page = self:GetPage(pageId)
     if not page then
@@ -131,6 +140,7 @@ function NoteManager:SetActivePage(pageId)
     return page
 end
 
+-- Return all pages across scopes ordered with pinned pages first.
 function NoteManager:GetAllPagesOrdered()
     local pinned = {}
     local normal = {}
@@ -164,6 +174,7 @@ function NoteManager:GetAllPagesOrdered()
     return result
 end
 
+-- Return the total number of pages stored across account and character scopes.
 function NoteManager:GetPageCount()
     local count = 0
     if self._storage and self._storage.db and self._storage.db.pages then
@@ -179,6 +190,7 @@ function NoteManager:GetPageCount()
     return count
 end
 
+-- Determine which page ID to open by default based on the user's defaultOpenMode setting.
 function NoteManager:ResolveDefaultOpenPageId()
     local mode = self._storage and self._storage:GetSetting("defaultOpenMode") or "latest_created"
     if mode == "last_viewed" then
@@ -213,6 +225,7 @@ end
 --------------------------------------------------------------------------------
 -- Undo Stack (up to 20 snapshots for active page, trimmed to 5 for inactive)
 --------------------------------------------------------------------------------
+-- Shallow-clone checklist item entries for lightweight undo snapshots.
 local function cloneChecklistItems(items)
     if not items or #items == 0 then
         return {}
@@ -230,6 +243,7 @@ local function cloneChecklistItems(items)
     return copy
 end
 
+-- Save a snapshot of the page's current mode content onto its undo stack.
 function NoteManager:PushUndo(pageId)
     local page = self:GetPage(pageId)
     if not page then
@@ -279,6 +293,7 @@ function NoteManager:PushUndo(pageId)
     end
 end
 
+-- Trim undo stacks of inactive pages to a smaller cap to reduce memory retention.
 function NoteManager:TrimUndoStacks(keepPageId, maxInactive)
     local cap = maxInactive or 5
     for pid, stack in pairs(self._undoStacks) do
@@ -293,11 +308,13 @@ function NoteManager:TrimUndoStacks(keepPageId, maxInactive)
     end
 end
 
+-- Return whether the specified page has at least one undo snapshot available.
 function NoteManager:CanUndo(pageId)
     local stack = self._undoStacks[pageId]
     return stack ~= nil and #stack > 0
 end
 
+-- Restore the most recent undo snapshot for the specified page.
 function NoteManager:Undo(pageId)
     local page = self:GetPage(pageId)
     local stack = self._undoStacks[pageId]
@@ -326,6 +343,7 @@ end
 --------------------------------------------------------------------------------
 -- Page CRUD
 --------------------------------------------------------------------------------
+-- Create a new note page with the provided options and insert it at the top of its scope order.
 function NoteManager:CreatePage(opts)
     opts = opts or {}
     local scope = (opts.scope == "char") and "char" or "account"
@@ -364,6 +382,7 @@ function NoteManager:CreatePage(opts)
     return page
 end
 
+-- Update a page's title and emit page update notifications.
 function NoteManager:RenamePage(pageId, newTitle)
     local page = self:GetPage(pageId)
     if not page then
@@ -382,6 +401,7 @@ function NoteManager:RenamePage(pageId, newTitle)
     return true
 end
 
+-- Toggle a page's pinned state so it stays at the top of the sidebar list.
 function NoteManager:TogglePin(pageId)
     local page = self:GetPage(pageId)
     if not page then
@@ -395,6 +415,7 @@ function NoteManager:TogglePin(pageId)
     return page.pinned
 end
 
+-- Toggle a page's read-only lock state to prevent accidental edits.
 function NoteManager:ToggleLock(pageId)
     local page = self:GetPage(pageId)
     if not page then
@@ -407,6 +428,7 @@ function NoteManager:ToggleLock(pageId)
     return page.locked
 end
 
+-- Move a page between account-wide and character-only storage scopes.
 function NoteManager:SetPageScope(pageId, newScope)
     local targetScope = (newScope == "char") and "char" or "account"
     local page, currentScope = self:GetPage(pageId)
@@ -434,6 +456,7 @@ function NoteManager:SetPageScope(pageId, newScope)
     return true
 end
 
+-- Clone an existing page (including its checklist items) into a new unpinned page.
 function NoteManager:DuplicatePage(pageId)
     local page, scope = self:GetPage(pageId)
     if not page then
@@ -460,6 +483,7 @@ function NoteManager:DuplicatePage(pageId)
     })
 end
 
+-- Reorder a page up or down within its pinned/unpinned group in the same scope.
 function NoteManager:MovePage(pageId, direction)
     local page, scope = self:GetPage(pageId)
     if not page then
@@ -494,6 +518,7 @@ function NoteManager:MovePage(pageId, direction)
     return false
 end
 
+-- Delete a page by ID, clearing its undo stack and auto-creating a fallback page if none remain.
 function NoteManager:DeletePage(pageId)
     local page, scope = self:GetPage(pageId)
     if not page then
@@ -525,6 +550,7 @@ end
 --------------------------------------------------------------------------------
 -- Text Operations
 --------------------------------------------------------------------------------
+-- Update a text-mode page's body content, enforcing the soft character limit and optional undo capture.
 function NoteManager:UpdateText(pageId, newText, recordUndo)
     local page = self:GetPage(pageId)
     if not page then
@@ -554,6 +580,7 @@ end
 --------------------------------------------------------------------------------
 -- Dual-Mode Lossless Conversion (Text <-> Checklist)
 --------------------------------------------------------------------------------
+-- Losslessly convert a page between "text" and "checklist" modes while freeing the inactive buffer.
 function NoteManager:ConvertMode(pageId, targetMode)
     local page = self:GetPage(pageId)
     if not page then
@@ -620,6 +647,7 @@ end
 --------------------------------------------------------------------------------
 -- Checklist Item Operations
 --------------------------------------------------------------------------------
+-- Return the number of completed items and total items for a checklist page.
 function NoteManager:GetChecklistProgress(page)
     if not page or not page.items then
         return 0, 0
@@ -633,6 +661,7 @@ function NoteManager:GetChecklistProgress(page)
     return done, total
 end
 
+-- Append a new item to a checklist page, enforcing the per-page item limit.
 function NoteManager:AddChecklistItem(pageId, text, checked)
     local page = self:GetPage(pageId)
     if not page then
@@ -663,6 +692,7 @@ function NoteManager:AddChecklistItem(pageId, text, checked)
     return item
 end
 
+-- Update the text and/or checked state of a specific checklist item.
 function NoteManager:UpdateChecklistItem(pageId, itemId, newText, newChecked)
     local page = self:GetPage(pageId)
     if not page or not page.items then
@@ -693,6 +723,7 @@ function NoteManager:UpdateChecklistItem(pageId, itemId, newText, newChecked)
     return false, "item_not_found"
 end
 
+-- Remove a specific item from a checklist page.
 function NoteManager:DeleteChecklistItem(pageId, itemId)
     local page = self:GetPage(pageId)
     if not page or not page.items then
@@ -716,6 +747,7 @@ function NoteManager:DeleteChecklistItem(pageId, itemId)
     return false, "item_not_found"
 end
 
+-- Move a checklist item one position up or down in the list.
 function NoteManager:MoveChecklistItem(pageId, itemId, direction)
     local page = self:GetPage(pageId)
     if not page or not page.items then
@@ -747,6 +779,7 @@ function NoteManager:MoveChecklistItem(pageId, itemId, direction)
     return true
 end
 
+-- Reset all items on a checklist page to unchecked for recurring reuse.
 function NoteManager:UncheckAllItems(pageId)
     local page = self:GetPage(pageId)
     if not page or not page.items then
@@ -769,6 +802,7 @@ function NoteManager:UncheckAllItems(pageId)
     return true
 end
 
+-- Delete all checked items from a checklist page.
 function NoteManager:ClearCompletedItems(pageId)
     local page = self:GetPage(pageId)
     if not page or not page.items then
@@ -793,6 +827,7 @@ function NoteManager:ClearCompletedItems(pageId)
     return true
 end
 
+-- Return checklist items filtered and sorted according to hideCompleted and completedAtBottom settings.
 function NoteManager:GetVisibleChecklistItems(page)
     if not page or not page.items then
         return {}
@@ -833,6 +868,7 @@ end
 --------------------------------------------------------------------------------
 -- Full-Text Search (title, body, checklist items)
 --------------------------------------------------------------------------------
+-- Perform case-insensitive full-text search across page titles, text bodies, and checklist items.
 function NoteManager:SearchPages(query)
     local all = self:GetAllPagesOrdered()
     local q = ns.Trim(query or ""):lower()

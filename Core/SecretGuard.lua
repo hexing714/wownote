@@ -11,6 +11,7 @@ local SecretGuard = {
     },
 }
 
+-- Record a blocked secret value access and update diagnostic statistics.
 local function recordBlock(context)
     SecretGuard.stats.secretBlockedCount = SecretGuard.stats.secretBlockedCount + 1
     SecretGuard.stats.lastBlockedContext = context or "unknown"
@@ -20,6 +21,7 @@ local function recordBlock(context)
     end
 end
 
+-- Check whether a value is a WoW Secret Value using issecretvalue.
 function SecretGuard.IsSecret(val)
     if val == nil then
         return false
@@ -34,6 +36,7 @@ function SecretGuard.IsSecret(val)
     return false
 end
 
+-- Safely check whether the player is currently in combat lockdown.
 function SecretGuard.InCombat()
     if _G and type(_G.InCombatLockdown) == "function" then
         local ok, res = pcall(_G.InCombatLockdown)
@@ -44,6 +47,7 @@ function SecretGuard.InCombat()
     return false
 end
 
+-- Internal helper to coerce and validate a string inside pcall.
 local function _safeStringInner(val)
     local s = tostring(val)
     local _ = #s
@@ -53,6 +57,7 @@ local function _safeStringInner(val)
     return s
 end
 
+-- Internal helper to coerce and validate a number inside pcall.
 local function _safeNumberInner(val)
     if type(val) ~= "number" then
         return tonumber(val)
@@ -61,14 +66,17 @@ local function _safeNumberInner(val)
     return val
 end
 
+-- Internal helper to coerce a value to boolean inside pcall.
 local function _safeBoolInner(val)
     return not not val
 end
 
+-- Internal helper to index a table field inside pcall.
 local function _safeIndexInner(tbl, key)
     return tbl[key]
 end
 
+-- Safely convert a value to string, returning fallback if nil or secret.
 function SecretGuard.SafeString(val, fallback, context)
     if val == nil then
         return fallback, "nil"
@@ -85,6 +93,7 @@ function SecretGuard.SafeString(val, fallback, context)
     return str, nil
 end
 
+-- Safely convert a value to number, returning fallback if nil or secret.
 function SecretGuard.SafeNumber(val, fallback, context)
     if val == nil then
         return fallback, "nil"
@@ -101,6 +110,7 @@ function SecretGuard.SafeNumber(val, fallback, context)
     return num, nil
 end
 
+-- Safely convert a value to boolean, returning fallback if nil or secret.
 function SecretGuard.SafeBool(val, fallback, context)
     if val == nil then
         return fallback, "nil"
@@ -117,6 +127,7 @@ function SecretGuard.SafeBool(val, fallback, context)
     return b, nil
 end
 
+-- Safely read a table field while guarding against secret tables or values.
 function SecretGuard.SafeTableField(tbl, key, context)
     if type(tbl) ~= "table" then
         return nil, "not_table"
@@ -137,6 +148,7 @@ function SecretGuard.SafeTableField(tbl, key, context)
     return val, nil
 end
 
+-- Invoke a WoW API function under pcall and reject any secret return values.
 function SecretGuard.SafeCall(context, fn, ...)
     if type(fn) ~= "function" then
         return false, "not_function"
@@ -155,6 +167,7 @@ function SecretGuard.SafeCall(context, fn, ...)
     return true, r1, r2, r3, r4
 end
 
+-- Reset secret value blocking statistics counters.
 function SecretGuard.ResetStats()
     SecretGuard.stats.secretBlockedCount = 0
     SecretGuard.stats.lastBlockedContext = nil

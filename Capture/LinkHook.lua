@@ -12,6 +12,7 @@ local LinkHook = {
     _lastInsertedRaw = nil,
 }
 
+-- Install secure hooks on ChatEdit_InsertLink and HandleModifiedItemClick for Shift+Click capture.
 function LinkHook:Init()
     if self._initialized then
         return
@@ -39,6 +40,7 @@ function LinkHook:Init()
     end
 end
 
+-- Register a wownote EditBox so focus and cursor position are tracked across clicks.
 function LinkHook:RegisterEditBox(editBox, opts)
     if not editBox then
         return
@@ -61,6 +63,7 @@ function LinkHook:RegisterEditBox(editBox, opts)
     end
 end
 
+-- Return whichever registered wownote EditBox currently holds keyboard focus, if any.
 function LinkHook:GetActiveFocusedEditBox()
     for box in pairs(self._registeredBoxes) do
         if box.HasFocus and box:HasFocus() and (not box.IsVisible or box:IsVisible()) then
@@ -70,6 +73,7 @@ function LinkHook:GetActiveFocusedEditBox()
     return nil
 end
 
+-- Return the currently focused EditBox or fall back to the most recently focused visible EditBox.
 function LinkHook:GetTargetEditBox()
     local focused = self:GetActiveFocusedEditBox()
     if focused then
@@ -82,6 +86,7 @@ function LinkHook:GetTargetEditBox()
     return nil, false
 end
 
+-- Insert text at the tracked cursor position, restoring EditBox focus if requested.
 function LinkHook:InsertTextAtCursor(text, preferFocusRestore)
     if not text or text == "" then
         return false, "empty"
@@ -137,6 +142,7 @@ function LinkHook:InsertTextAtCursor(text, preferFocusRestore)
     return true, nil
 end
 
+-- Intercept Shift+Clicked WoW hyperlinks when a wownote EditBox is focused and insert formatted text.
 function LinkHook:OnLinkIntercepted(rawLink, source)
     if not rawLink or rawLink == "" then
         return

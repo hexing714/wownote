@@ -29,6 +29,7 @@ local MockWoW = {
     _chatFilters = {},
 }
 
+-- Reset all mock WoW runtime state and SavedVariables between test cases.
 function MockWoW.Reset()
     MockWoW._inCombat = false
     MockWoW._secretSet = {}
@@ -52,6 +53,7 @@ function MockWoW.Reset()
     _G.WowNoteCharDB = nil
 end
 
+-- Toggle simulated combat lockdown state.
 function MockWoW.SetInCombat(flag)
     MockWoW._inCombat = not not flag
 end
@@ -70,6 +72,7 @@ function MockWoW.MakeSecret(rawVal)
     return proxy
 end
 
+-- Dispatch a simulated TooltipDataProcessor post-call event to registered listeners.
 function MockWoW.FireTooltip(dataType, data)
     local list = MockWoW._tooltipCallbacks[dataType]
     if list then
@@ -79,6 +82,7 @@ function MockWoW.FireTooltip(dataType, data)
     end
 end
 
+-- Create a lightweight mock WoW UI Frame/EditBox/Button widget with script and focus stubs.
 function MockWoW.CreateMockFrame(frameType, name, parent)
     local f = {
         _type = frameType,
@@ -95,56 +99,104 @@ function MockWoW.CreateMockFrame(frameType, name, parent)
         _hooks = {},
     }
 
+    -- Set frame width and height.
     function f:SetSize(w, h) self._width, self._height = w, h end
+    -- Set frame width.
     function f:SetWidth(w) self._width = w end
+    -- Set frame height.
     function f:SetHeight(h) self._height = h end
+    -- Return frame width and height.
     function f:GetSize() return self._width, self._height end
+    -- Return frame width.
     function f:GetWidth() return self._width end
+    -- Return frame height.
     function f:GetHeight() return self._height end
+    -- No-op anchor setter stub.
     function f:SetPoint(...) end
+    -- No-op clear anchors stub.
     function f:ClearAllPoints() end
+    -- Return default centered anchor info.
     function f:GetPoint() return "CENTER", _G.UIParent, "CENTER", 0, 0 end
+    -- No-op frame strata setter stub.
     function f:SetFrameStrata() end
+    -- No-op frame level setter stub.
     function f:SetFrameLevel() end
+    -- No-op toplevel flag stub.
     function f:SetToplevel() end
+    -- Mark the mock frame as raised to top.
     function f:Raise() self._raised = true end
+    -- No-op screen clamping stub.
     function f:SetClampedToScreen() end
+    -- No-op mouse input toggle stub.
     function f:EnableMouse() end
+    -- No-op keyboard input toggle stub.
     function f:EnableKeyboard() end
+    -- No-op movable flag stub.
     function f:SetMovable() end
+    -- No-op resizable flag stub.
     function f:SetResizable() end
+    -- No-op resize bounds stub.
     function f:SetResizeBounds() end
+    -- No-op legacy min resize stub.
     function f:SetMinResize() end
+    -- No-op drag registration stub.
     function f:RegisterForDrag() end
+    -- No-op click registration stub.
     function f:RegisterForClicks() end
+    -- No-op event registration stub.
     function f:RegisterEvent() end
+    -- No-op start moving stub.
     function f:StartMoving() end
+    -- No-op start sizing stub.
     function f:StartSizing() end
+    -- No-op stop moving or sizing stub.
     function f:StopMovingOrSizing() end
+    -- No-op backdrop setter stub.
     function f:SetBackdrop() end
+    -- No-op backdrop color setter stub.
     function f:SetBackdropColor() end
+    -- No-op backdrop border color setter stub.
     function f:SetBackdropBorderColor() end
+    -- No-op normal texture setter stub.
     function f:SetNormalTexture() end
+    -- No-op highlight texture setter stub.
     function f:SetHighlightTexture() end
+    -- No-op pushed texture setter stub.
     function f:SetPushedTexture() end
+    -- No-op scroll child setter stub.
     function f:SetScrollChild() end
+    -- No-op multiline toggle stub.
     function f:SetMultiLine() end
+    -- No-op autofocus toggle stub.
     function f:SetAutoFocus() end
+    -- No-op font object setter stub.
     function f:SetFontObject() end
+    -- No-op max letters setter stub.
     function f:SetMaxLetters() end
+    -- No-op text insets setter stub.
     function f:SetTextInsets() end
+    -- No-op horizontal justification setter stub.
     function f:SetJustifyH() end
+    -- No-op word wrap toggle stub.
     function f:SetWordWrap() end
+    -- No-op text color setter stub.
     function f:SetTextColor() end
+    -- No-op enabled state setter stub.
     function f:SetEnabled() end
+    -- No-op highlight text stub.
     function f:HighlightText() end
+    -- Mark the mock frame as shown.
     function f:Show() self._shown = true end
+    -- Mark the mock frame as hidden and invoke OnHide if set.
     function f:Hide()
         self._shown = false
         if self._scripts.OnHide then self._scripts.OnHide(self) end
     end
+    -- Return whether the mock frame is shown.
     function f:IsShown() return self._shown end
+    -- Return whether the mock frame is visible.
     function f:IsVisible() return self._shown end
+    -- Set EditBox/FontString text, move cursor to end, and fire OnTextChanged handlers.
     function f:SetText(t)
         self._text = tostring(t or "")
         self._cursorPos = #self._text
@@ -153,15 +205,20 @@ function MockWoW.CreateMockFrame(frameType, name, parent)
             for i = 1, #self._hooks.OnTextChanged do self._hooks.OnTextChanged[i](self, false) end
         end
     end
+    -- Return the current text of the mock EditBox/FontString.
     function f:GetText() return self._text end
+    -- Insert text at the current cursor position in the mock EditBox.
     function f:Insert(str)
         local before = self._text:sub(1, self._cursorPos)
         local after = self._text:sub(self._cursorPos + 1)
         self._text = before .. tostring(str or "") .. after
         self._cursorPos = #before + #tostring(str or "")
     end
+    -- Set the cursor position in the mock EditBox.
     function f:SetCursorPosition(pos) self._cursorPos = pos or 0 end
+    -- Return the current cursor position in the mock EditBox.
     function f:GetCursorPosition() return self._cursorPos end
+    -- Focus the mock EditBox, unfocusing any previously focused box, and fire focus hooks.
     function f:SetFocus()
         if MockWoW._focusedBox and MockWoW._focusedBox ~= self then
             MockWoW._focusedBox:ClearFocus()
@@ -172,6 +229,7 @@ function MockWoW.CreateMockFrame(frameType, name, parent)
             for i = 1, #self._hooks.OnEditFocusGained do self._hooks.OnEditFocusGained[i](self) end
         end
     end
+    -- Clear focus from the mock EditBox and fire OnEditFocusLost hooks.
     function f:ClearFocus()
         self._hasFocus = false
         if MockWoW._focusedBox == self then
@@ -181,18 +239,26 @@ function MockWoW.CreateMockFrame(frameType, name, parent)
             for i = 1, #self._hooks.OnEditFocusLost do self._hooks.OnEditFocusLost[i](self) end
         end
     end
+    -- Return whether the mock EditBox currently has focus.
     function f:HasFocus() return self._hasFocus end
+    -- Set the checked state of a mock CheckButton.
     function f:SetChecked(v) self._checked = not not v end
+    -- Return the checked state of a mock CheckButton.
     function f:GetChecked() return self._checked end
+    -- Assign a script handler on the mock frame.
     function f:SetScript(ev, fn) self._scripts[ev] = fn end
+    -- Return the primary script handler assigned for the given event.
     function f:GetScript(ev) return self._scripts[ev] end
+    -- Append a post-hook script handler on the mock frame.
     function f:HookScript(ev, fn)
         self._hooks[ev] = self._hooks[ev] or {}
         table.insert(self._hooks[ev], fn)
     end
+    -- Create a child mock FontString.
     function f:CreateFontString()
         return MockWoW.CreateMockFrame("FontString", nil, self)
     end
+    -- Create a child mock Texture.
     function f:CreateTexture()
         return MockWoW.CreateMockFrame("Texture", nil, self)
     end
@@ -203,6 +269,7 @@ function MockWoW.CreateMockFrame(frameType, name, parent)
     return f
 end
 
+-- Install all mock WoW 1.60.1 global APIs, namespaces, and frames into _G.
 function MockWoW.Install()
     _G.UIParent = MockWoW.CreateMockFrame("Frame", "UIParent")
     _G.UISpecialFrames = {}

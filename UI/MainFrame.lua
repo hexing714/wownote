@@ -7,6 +7,7 @@ local MainFrame = {
     frame = nil,
 }
 
+-- Lazily create and configure the main resizable, movable wownote window and its sub-panels.
 function MainFrame:Create()
     if self.frame then
         return self.frame
@@ -116,6 +117,7 @@ function MainFrame:Create()
         selfBox:SetFocus()
     end)
 
+    -- Persist edits made to the active page's title input box.
     local function commitTitle()
         local page = ns.NoteManager:GetActivePage()
         if page and not page.locked then
@@ -246,6 +248,7 @@ function MainFrame:Create()
     return f
 end
 
+-- Save the main window's current anchor point, offset, and dimensions to character storage.
 function MainFrame:PersistWindowState()
     if not self.frame or not ns.Storage then
         return
@@ -255,6 +258,7 @@ function MainFrame:PersistWindowState()
     ns.Storage:SaveWindowState(point, relPoint, x, y, w, h)
 end
 
+-- Reset the main window to its default center position and dimensions.
 function MainFrame:ResetPosition()
     if not self.frame then
         return
@@ -266,6 +270,7 @@ function MainFrame:ResetPosition()
     self.frame:SetPoint(ws.point, UIParent, ws.relPoint, ws.x, ws.y)
 end
 
+-- Re-anchor the text and checklist editors when the quick-insert bar is toggled.
 function MainFrame:UpdateWorkspaceLayout()
     local f = self.frame
     if not f then
@@ -295,6 +300,7 @@ function MainFrame:UpdateWorkspaceLayout()
     end
 end
 
+-- Load the currently active page into the title bar, appropriate editor, sidebar, and status bar.
 function MainFrame:LoadActivePage()
     local f = self.frame
     if not f or not ns.NoteManager then
@@ -322,6 +328,7 @@ function MainFrame:LoadActivePage()
     self:RefreshHeaderAndStatus()
 end
 
+-- Refresh workspace header toggle states, debug/error badge, and bottom status metrics.
 function MainFrame:RefreshHeaderAndStatus()
     local f = self.frame
     if not f or not ns.NoteManager then
@@ -369,6 +376,7 @@ function MainFrame:RefreshHeaderAndStatus()
     f.statusLeft:SetText(string.format("%s  |  %s  |  %s%s", metricText, savedText, fmtStatus, dbgTag))
 end
 
+-- Display a color-coded status notice on the right side of the bottom status bar.
 function MainFrame:ShowStatusNotice(msg, kind)
     local f = self.frame
     if not f then
@@ -387,6 +395,7 @@ function MainFrame:ShowStatusNotice(msg, kind)
     f.statusRight:SetText(tostring(msg or ""))
 end
 
+-- Subscribe the main window to internal EventBus notifications for live UI updates.
 function MainFrame:BindEvents()
     local EB = ns.EventBus
     if not EB then
@@ -427,6 +436,7 @@ function MainFrame:BindEvents()
     end)
 end
 
+-- Resolve the default open page according to settings and show the main window.
 function MainFrame:Show()
     local f = self:Create()
     -- Apply default open page rule when reopening
@@ -437,6 +447,7 @@ function MainFrame:Show()
     f:Show()
 end
 
+-- Toggle the main window between shown and hidden states.
 function MainFrame:Toggle()
     local f = self:Create()
     if f:IsShown() then
@@ -446,6 +457,7 @@ function MainFrame:Toggle()
     end
 end
 
+-- Return the primary EditBox for the currently active editor mode.
 function MainFrame:GetActiveEditorBox()
     local f = self.frame
     if not f then

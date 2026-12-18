@@ -47,24 +47,28 @@ end
 local passed, failed = 0, 0
 local failures = {}
 
+-- Assert that actual equals expected, raising a formatted error on mismatch.
 local function assertEq(actual, expected, msg)
     if actual ~= expected then
         error(string.format("%s: expected [%s], got [%s]", msg or "assertEq", tostring(expected), tostring(actual)), 2)
     end
 end
 
+-- Assert that a condition is truthy.
 local function assertTrue(cond, msg)
     if not cond then
         error(msg or "expected truthy value", 2)
     end
 end
 
+-- Assert that a condition is falsy.
 local function assertFalse(cond, msg)
     if cond then
         error(msg or "expected falsy value", 2)
     end
 end
 
+-- Reset mock WoW state and execute a single isolated unit test case.
 local function test(name, fn)
     MockWoW.Reset()
     ns.SecretGuard.ResetStats()

@@ -8,6 +8,7 @@ local ContextProvider = {}
 --------------------------------------------------------------------------------
 -- Link Parsing & Unified Entity Formatting
 --------------------------------------------------------------------------------
+-- Extract the readable display name from a WoW hyperlink or color-coded string.
 function ContextProvider:StripHyperlinkToName(link)
     if type(link) ~= "string" then
         return ""
@@ -26,6 +27,7 @@ function ContextProvider:StripHyperlinkToName(link)
     return ns.Trim(clean)
 end
 
+-- Format a captured entity as plain text or a native WoW hyperlink based on insertFormat.
 function ContextProvider:FormatEntity(entity, formatOverride)
     if type(entity) == "string" then
         return entity
@@ -67,6 +69,7 @@ end
 --------------------------------------------------------------------------------
 -- Location & Coordinates (C_Map)
 --------------------------------------------------------------------------------
+-- Read the player's current map, subzone, and coordinates (degrading gracefully in instances).
 function ContextProvider:GetCurrentLocation()
     local SG = ns.SecretGuard
     local mapID = nil
@@ -149,6 +152,7 @@ end
 --------------------------------------------------------------------------------
 -- Unit Capture (Target, Mouseover, Party/Raid)
 --------------------------------------------------------------------------------
+-- Capture structured metadata for a unit token (target, mouseover, party/raid) via SecretGuard.
 function ContextProvider:GetUnitEntity(unit)
     local SG = ns.SecretGuard
     if not _G.UnitExists then
@@ -214,6 +218,7 @@ end
 --------------------------------------------------------------------------------
 local AURA_FILTERS = { "HELPFUL", "HARMFUL" }
 
+-- Collect helpful and harmful auras on a unit using C_UnitAuras with Secret Value protection.
 function ContextProvider:GetUnitAuras(unit)
     local SG = ns.SecretGuard
     local list = {}
@@ -275,6 +280,7 @@ end
 --------------------------------------------------------------------------------
 -- Active Quests (C_QuestLog)
 --------------------------------------------------------------------------------
+-- Retrieve all non-header active quests from C_QuestLog with clickable quest hyperlinks.
 function ContextProvider:GetActiveQuests()
     local SG = ns.SecretGuard
     local list = {}
@@ -323,6 +329,7 @@ end
 --------------------------------------------------------------------------------
 -- Party / Raid Members
 --------------------------------------------------------------------------------
+-- Retrieve all readable party or raid member entities in the player's current group.
 function ContextProvider:GetPartyMembers()
     local SG = ns.SecretGuard
     local members = {}

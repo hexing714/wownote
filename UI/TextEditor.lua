@@ -5,6 +5,7 @@ end
 
 local TextEditor = {}
 
+-- Create the multi-line scrollable text editor container with debounced persistence.
 function TextEditor:Create(parent)
     local Theme = ns.Theme
 
@@ -29,6 +30,7 @@ function TextEditor:Create(parent)
     scroll:SetScrollChild(editBox)
     container.editBox = editBox
 
+    -- Raise the main window, clear any foreign keyboard focus, and focus the text EditBox.
     local function focusEditorSafely()
         if ns.MainFrame and ns.MainFrame.frame and ns.MainFrame.frame.Raise then
             ns.MainFrame.frame:Raise()
@@ -109,6 +111,7 @@ function TextEditor:Create(parent)
         end
     end)
 
+    -- Load a page's text content and lock state into the text editor.
     function container:LoadPage(page)
         self._page = page
         self._suppressChange = true
@@ -131,6 +134,7 @@ function TextEditor:Create(parent)
         self._suppressChange = false
     end
 
+    -- Return the underlying multi-line EditBox widget.
     function container:GetEditBox()
         return self.editBox
     end

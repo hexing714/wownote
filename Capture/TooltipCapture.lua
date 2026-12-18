@@ -21,6 +21,7 @@ local KIND_LABELS = {
     waypoint = "图钉",
 }
 
+-- Register TooltipDataProcessor post-calls and initialize the recent-entity ring buffer.
 function TooltipCapture:Init()
     if self._initialized then
         return
@@ -57,6 +58,7 @@ function TooltipCapture:Init()
     end
 end
 
+-- Record a captured entity as the latest hovered target and push it into the recent ring buffer.
 function TooltipCapture:RecordEntity(entity)
     if type(entity) ~= "table" or not entity.name or entity.name == "" then
         return
@@ -83,6 +85,7 @@ function TooltipCapture:RecordEntity(entity)
     end
 end
 
+-- Extract normalized entity metadata from TooltipDataProcessor payload tables via SecretGuard.
 function TooltipCapture:ExtractFromTooltipData(kind, data)
     local SG = ns.SecretGuard
     if type(data) ~= "table" then
@@ -175,6 +178,7 @@ function TooltipCapture:ExtractFromTooltipData(kind, data)
     return nil
 end
 
+-- Handle TooltipDataProcessor callbacks with fast-path deduplication for GameTooltip.
 function TooltipCapture:OnTooltipData(kind, tooltip, data)
     -- Only track primary GameTooltip (or any tooltip in offline tests)
     if _G.GameTooltip and tooltip and tooltip ~= _G.GameTooltip then
@@ -202,10 +206,12 @@ function TooltipCapture:OnTooltipData(kind, tooltip, data)
     end
 end
 
+-- Return the most recently hovered tooltip entity.
 function TooltipCapture:GetLastHovered()
     return self._lastHovered
 end
 
+-- Return cached recent entities ordered from newest to oldest.
 function TooltipCapture:GetRecentEntities()
     if not self._recent then
         return {}
@@ -213,6 +219,7 @@ function TooltipCapture:GetRecentEntities()
     return self._recent:ToArrayNewestFirst()
 end
 
+-- Clear the last hovered entity and empty the recent-entity ring buffer.
 function TooltipCapture:ClearRecent()
     self._lastHovered = nil
     if self._recent then

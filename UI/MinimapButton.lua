@@ -7,6 +7,7 @@ local MinimapButton = {
     button = nil,
 }
 
+-- Position the minimap button along the minimap circumference at the given angle in degrees.
 local function updatePosition(btn, angleDeg)
     local rad = math.rad(angleDeg or 225)
     local radius = 80
@@ -16,6 +17,7 @@ local function updatePosition(btn, angleDeg)
     btn:SetPoint("CENTER", _G.Minimap, "CENTER", x, y)
 end
 
+-- Create and configure the draggable minimap toggle and diagnostics shortcut button.
 function MinimapButton:Init()
     if self.button or not (_G.Minimap and _G.CreateFrame) then
         return

@@ -82,6 +82,7 @@ local function rc4Transform(keyStr, dataStr)
     return table.concat(out)
 end
 
+-- Encode raw binary data into a Base64 ASCII string.
 function Codec.Base64Encode(data)
     local out = {}
     local len = #data
@@ -107,6 +108,7 @@ function Codec.Base64Encode(data)
     return table.concat(out)
 end
 
+-- Decode a Base64 ASCII string back into raw binary bytes.
 function Codec.Base64Decode(b64)
     local clean = b64:gsub("%s+", "")
     if #clean == 0 or (#clean % 4) ~= 0 then
@@ -151,6 +153,7 @@ function Codec.Base64Decode(b64)
 end
 
 local _saltCounter = 0
+-- Generate a 4-byte pseudo-random salt for per-message RC4 key diversification.
 local function generateSalt4()
     _saltCounter = (_saltCounter + 1) % 65536
     local t = ns.GetTimestamp and ns.GetTimestamp() or os.time()
@@ -165,6 +168,7 @@ end
 --------------------------------------------------------------------------------
 -- Public Share Encrypt / Decrypt API
 --------------------------------------------------------------------------------
+-- Encrypt plaintext with salted RC4-drop256 and Adler-32 checksum into a chat-safe !WN1!...! string.
 function Codec.Encrypt(plaintext)
     if type(plaintext) ~= "string" then
         plaintext = tostring(plaintext or "")
@@ -180,6 +184,7 @@ function Codec.Encrypt(plaintext)
     return encoded
 end
 
+-- Validate, Base64-decode, decrypt, and verify checksum of a !WN1!...! share string.
 function Codec.Decrypt(encoded)
     if type(encoded) ~= "string" then
         return nil, "empty"
@@ -220,6 +225,7 @@ end
 --------------------------------------------------------------------------------
 -- TXT Formatting & Export (Current Page or All Pages -> note.txt)
 --------------------------------------------------------------------------------
+-- Strip WoW color codes and convert hyperlinks to readable plain text.
 function Codec.StripWowEscapes(str)
     if type(str) ~= "string" then
         return ""
@@ -232,6 +238,7 @@ function Codec.StripWowEscapes(str)
     return s
 end
 
+-- Serialize a page's body or checklist items into plain text lines.
 function Codec.GetPagePlainContent(page)
     if not page then
         return ""
@@ -249,6 +256,7 @@ function Codec.GetPagePlainContent(page)
     return tostring(page.text or "")
 end
 
+-- Format a single page with header metadata for TXT export.
 function Codec.FormatPageAsTxt(page, stripEscapes)
     if not page then
         return ""
@@ -267,6 +275,7 @@ function Codec.FormatPageAsTxt(page, stripEscapes)
     return table.concat(lines, "\n")
 end
 
+-- Format multiple pages separated by dividers for full-notebook TXT export.
 function Codec.FormatAllPagesAsTxt(pages, stripEscapes)
     local blocks = {}
     for i = 1, #(pages or {}) do
@@ -275,6 +284,7 @@ function Codec.FormatAllPagesAsTxt(pages, stripEscapes)
     return table.concat(blocks, "\n\n========================================\n\n")
 end
 
+-- Export the current page or all pages to TXT, saving to SavedVariables cache (or disk offline).
 function Codec.ExportTxt(scope, filename)
     scope = (scope == "all") and "all" or "page"
     filename = ns.Trim(filename or "")

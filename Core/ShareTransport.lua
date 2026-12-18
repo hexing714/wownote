@@ -31,6 +31,7 @@ local CHAT_EVENTS = {
     "CHAT_MSG_BN_WHISPER",
 }
 
+-- Sanitize and truncate a header field for safe addon-channel packet framing.
 local function sanitizeHeaderField(str, maxLen)
     local s = tostring(str or ""):gsub("[\r\n|:]", " ")
     s = ns.Trim(s)
@@ -43,6 +44,7 @@ end
 --------------------------------------------------------------------------------
 -- Bounded Received Cache
 --------------------------------------------------------------------------------
+-- Store a received shared note in the bounded FIFO cache and return its entry.
 function ShareTransport:CacheReceivedShare(sender, title, content, source)
     self._nextShareId = self._nextShareId + 1
     local id = self._nextShareId
@@ -64,10 +66,12 @@ function ShareTransport:CacheReceivedShare(sender, title, content, source)
     return entry
 end
 
+-- Look up a cached received share entry by numeric ID.
 function ShareTransport:GetCachedShare(id)
     return self._receivedCache[tonumber(id)]
 end
 
+-- Build a clickable modern WoW |Haddon:wownote:<id>|h chat hyperlink for a received share.
 function ShareTransport:BuildChatLink(entry)
     local L = ns.L or {}
     local titlePart = (entry.title and entry.title ~= "") and (": " .. entry.title) or ""
@@ -79,6 +83,7 @@ end
 --------------------------------------------------------------------------------
 -- Outgoing: In-Game Chunked Addon Transfer (Zero-Copy for Receiver!)
 --------------------------------------------------------------------------------
+-- Resolve the target addon message channel, mapping group channels to INSTANCE_CHAT when needed.
 function ShareTransport:ResolveChannel(channel)
     local ch = type(channel) == "string" and channel:upper() or "WHISPER"
     if ch == "PARTY" and _G.IsInGroup and _G.LE_PARTY_CATEGORY_INSTANCE and _G.IsInGroup(_G.LE_PARTY_CATEGORY_INSTANCE) then
@@ -90,6 +95,7 @@ function ShareTransport:ResolveChannel(channel)
     return ch
 end
 
+-- Encrypt, split into chunks, and transmit a note over the addon communication channel.
 function ShareTransport:SendToPlayerOrChannel(channel, target, title, plaintext)
     if not (_G.C_ChatInfo and _G.C_ChatInfo.SendAddonMessage) then
         return false, "api_unavailable"
@@ -150,6 +156,7 @@ end
 --------------------------------------------------------------------------------
 -- Incoming: Reassemble Chunked Addon Messages
 --------------------------------------------------------------------------------
+-- Evict expired or excess incomplete multi-part addon transfers to bound memory usage.
 function ShareTransport:PruneStalePartials()
     local now = ns.GetTimestamp and ns.GetTimestamp() or os.time()
     local count = 0
@@ -170,6 +177,7 @@ function ShareTransport:PruneStalePartials()
     end
 end
 
+-- Handle incoming CHAT_MSG_ADDON packets, reassemble chunks, decrypt, and print a clickable link.
 function ShareTransport:OnAddonMessage(prefix, message, channel, sender)
     if prefix ~= self.PREFIX then
         return
@@ -250,6 +258,7 @@ end
 --------------------------------------------------------------------------------
 -- Incoming: Chat Filter (Turns pasted !WN1!...! in chat into clickable link!)
 --------------------------------------------------------------------------------
+-- Chat filter that replaces pasted !WN1!...! share strings with clickable local hyperlinks.
 function ShareTransport:FilterChatMessage(msg, sender)
     local SG = ns.SecretGuard
     local safeMsg = SG and SG.SafeString(msg, nil, "ChatFilter.msg")
@@ -284,6 +293,7 @@ end
 --------------------------------------------------------------------------------
 -- Click Handler for |Haddon:wownote:<id>|h Hyperlinks (Zero-Taint)
 --------------------------------------------------------------------------------
+-- Handle SetItemRef clicks on |Haddon:wownote:<id>|h links and open the receive preview dialog.
 function ShareTransport:OnHyperlinkClick(link)
     if type(link) ~= "string" then
         return false
@@ -307,6 +317,7 @@ end
 --------------------------------------------------------------------------------
 -- Init: Register Prefix, Addon Event, Chat Filters, and SetItemRef Hook
 --------------------------------------------------------------------------------
+-- Register the addon message prefix, event listener, chat filters, and SetItemRef hook.
 function ShareTransport:Init()
     if self._initialized then
         return

@@ -40,6 +40,7 @@ local Logger = {
     _lastSelfTestReport = nil,
 }
 
+-- Set the active logging verbosity level and persist it to settings.
 function Logger:SetLevel(levelName)
     local upper = type(levelName) == "string" and levelName:upper() or "INFO"
     local num = LEVELS[upper]
@@ -52,14 +53,17 @@ function Logger:SetLevel(levelName)
     end
 end
 
+-- Return the current logging level name (e.g., "INFO", "DEBUG").
 function Logger:GetLevelName()
     return LEVEL_NAMES[self._level] or "INFO"
 end
 
+-- Return whether verbose debug mode is currently enabled.
 function Logger:IsDebugMode()
     return self._debugMode
 end
 
+-- Toggle verbose debug mode, updating log level and emitting DEBUG_MODE_CHANGED.
 function Logger:SetDebugMode(enabled)
     self._debugMode = not not enabled
     if self._debugMode then
@@ -80,6 +84,7 @@ function Logger:SetDebugMode(enabled)
     end
 end
 
+-- Record a log entry into the diagnostic ring buffer and error buffer if applicable.
 function Logger:Log(levelName, moduleName, message, stack)
     local upper = type(levelName) == "string" and levelName:upper() or "INFO"
     local num = LEVELS[upper] or LEVELS.INFO
@@ -122,26 +127,32 @@ function Logger:Log(levelName, moduleName, message, stack)
     end
 end
 
+-- Log an ERROR-level message with an optional stack trace.
 function Logger:Error(moduleName, message, stack)
     self:Log("ERROR", moduleName, message, stack)
 end
 
+-- Log a WARN-level message with an optional stack trace.
 function Logger:Warn(moduleName, message, stack)
     self:Log("WARN", moduleName, message, stack)
 end
 
+-- Log an INFO-level message.
 function Logger:Info(moduleName, message)
     self:Log("INFO", moduleName, message)
 end
 
+-- Log a DEBUG-level message (visible when debug mode is enabled).
 function Logger:Debug(moduleName, message)
     self:Log("DEBUG", moduleName, message)
 end
 
+-- Log a TRACE-level message for high-frequency diagnostics.
 function Logger:Trace(moduleName, message)
     self:Log("TRACE", moduleName, message)
 end
 
+-- Return buffered log entries optionally filtered by maximum severity level.
 function Logger:GetEntries(levelFilter)
     if not self._buffer then
         return {}
@@ -161,6 +172,7 @@ function Logger:GetEntries(levelFilter)
     return filtered
 end
 
+-- Return all captured ERROR and WARN entries from the dedicated error buffer.
 function Logger:GetErrors()
     if not self._errorBuffer then
         return {}
@@ -168,6 +180,7 @@ function Logger:GetErrors()
     return self._errorBuffer:ToArray()
 end
 
+-- Clear both diagnostic and error ring buffers and reset the error counter.
 function Logger:Clear()
     if self._buffer then
         self._buffer:Clear()
@@ -181,10 +194,12 @@ function Logger:Clear()
     end
 end
 
+-- Store the latest /wn test self-test output for inclusion in bug reports.
 function Logger:SetLastSelfTestReport(reportText)
     self._lastSelfTestReport = reportText
 end
 
+-- Format a single log entry into a human-readable line with optional WoW color codes.
 function Logger:FormatEntry(entry, includeColor)
     local combatTag = entry.inCombat and "[COMBAT]" or ""
     if includeColor then
@@ -208,6 +223,7 @@ end
 -- Build a structured, copy-pasteable Bug Report for players to send to developer
 function Logger:ExportBugReport(maxLogs)
     local lines = {}
+    -- Append a line to the bug report output buffer.
     local function add(s)
         lines[#lines + 1] = s
     end
@@ -296,6 +312,7 @@ function Logger:ExportBugReport(maxLogs)
     return table.concat(lines, "\n")
 end
 
+-- Persist the tail of recent diagnostic logs into SavedVariables for post-reload debugging.
 function Logger:PersistToDB()
     if not (_G and type(_G.WowNoteDB) == "table") then
         return

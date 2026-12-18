@@ -18,6 +18,7 @@ local Dialogs = {
 --------------------------------------------------------------------------------
 -- 1. Confirm Delete Modal
 --------------------------------------------------------------------------------
+-- Show a modal confirmation dialog before permanently deleting a note page.
 function Dialogs:ShowConfirmDelete(pageTitle, onConfirm)
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -66,6 +67,7 @@ end
 --------------------------------------------------------------------------------
 -- 2. Rename Page Modal
 --------------------------------------------------------------------------------
+-- Show a modal dialog with a pre-selected input box to rename a note page.
 function Dialogs:ShowRenameDialog(currentTitle, onConfirm)
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -98,6 +100,7 @@ function Dialogs:ShowRenameDialog(currentTitle, onConfirm)
     end
 
     local f = self._renameFrame
+    -- Submit the entered page title and close the rename dialog.
     local function submit()
         local val = f.input:GetText()
         f:Hide()
@@ -117,12 +120,14 @@ end
 --------------------------------------------------------------------------------
 -- 3. Lightweight Pooled Context Menu (Zero-Taint alternative to UIDropDownMenu)
 --------------------------------------------------------------------------------
+-- Hide the pooled right-click context menu if currently open.
 function Dialogs:HideContextMenu()
     if self._contextMenu then
         self._contextMenu:Hide()
     end
 end
 
+-- Display a lightweight, zero-taint pooled context menu anchored to the target frame.
 function Dialogs:ShowContextMenu(anchor, items)
     local Theme = ns.Theme
     if not self._contextMenu then
@@ -197,12 +202,14 @@ end
 --------------------------------------------------------------------------------
 -- 4. Reusable Pooled Popover Selector (Quests, Auras, Party, Recent)
 --------------------------------------------------------------------------------
+-- Hide the pooled popover selector if currently open.
 function Dialogs:HidePopover()
     if self._popover then
         self._popover:Hide()
     end
 end
 
+-- Display a filterable pooled popover list for selecting quests, auras, party members, or recent items.
 function Dialogs:ShowPopover(anchor, titleText, items, opts)
     opts = opts or {}
     local Theme = ns.Theme
@@ -306,6 +313,7 @@ function Dialogs:ShowPopover(anchor, titleText, items, opts)
     p._keepOpen = not not opts.keepOpen
     p._items = items
 
+    -- Filter and render popover item rows into pooled buttons.
     local function renderRows(filterText)
         p._pool:ReleaseAll()
         local q = ns.Trim(filterText or ""):lower()
@@ -351,6 +359,7 @@ end
 --------------------------------------------------------------------------------
 -- 5. Settings Dialog
 --------------------------------------------------------------------------------
+-- Show the addon settings dialog for default open mode, capture options, and debug mode.
 function Dialogs:ShowSettingsDialog()
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -398,6 +407,7 @@ function Dialogs:ShowSettingsDialog()
             f._modeButtons[m.key] = b
         end
 
+        -- Create a checkbox toggle row inside the settings dialog.
         local function createToggle(y, labelText, getFn, setFn)
             local cb = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
             cb:SetSize(24, 24)
@@ -435,6 +445,7 @@ function Dialogs:ShowSettingsDialog()
         okBtn:SetPoint("BOTTOMRIGHT", -14, 14)
         okBtn:SetScript("OnClick", function() f:Hide() end)
 
+        -- Synchronize settings dialog button highlights and checkboxes with persisted values.
         function f:RefreshState()
             local curMode = Storage:GetSetting("defaultOpenMode")
             for k, btn in pairs(self._modeButtons) do
@@ -455,6 +466,7 @@ end
 --------------------------------------------------------------------------------
 -- 6. Diagnostics & Copyable Bug Report Window (/wn diag & /wn dump)
 --------------------------------------------------------------------------------
+-- Show the diagnostics and copyable bug report window (/wn diag and /wn dump).
 function Dialogs:ShowDiagWindow(initialTab)
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -559,6 +571,7 @@ function Dialogs:ShowDiagWindow(initialTab)
             f:RefreshContent()
         end)
 
+        -- Refresh the diagnostics EditBox content for the active tab (dump, logs, or errors).
         function f:RefreshContent()
             for k, btn in pairs(self._tabButtons) do
                 btn:SetActiveStyle(k == self._currentTab)
@@ -591,6 +604,7 @@ function Dialogs:ShowDiagWindow(initialTab)
             self.editBox:SetCursorPosition(0)
         end
 
+        -- Live-update the diagnostics log view when a new log entry arrives while open.
         local function onLogAdded()
             if f:IsShown() and f._currentTab ~= "dump" then
                 f:RefreshContent()
@@ -629,6 +643,7 @@ end
 --------------------------------------------------------------------------------
 -- 7. Export to TXT Dialog (Current Page or All Pages -> note.txt)
 --------------------------------------------------------------------------------
+-- Show the TXT export dialog supporting single-page or full-notebook export to note.txt.
 function Dialogs:ShowExportTxtDialog(initialScope)
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -728,6 +743,7 @@ function Dialogs:ShowExportTxtDialog(initialScope)
         closeBottom:SetPoint("BOTTOMRIGHT", -14, 12)
         closeBottom:SetScript("OnClick", function() f:Hide() end)
 
+        -- Regenerate and display the exported TXT preview for the selected scope.
         function f:RefreshContent()
             self.btnPage:SetActiveStyle(self._scope == "page")
             self.btnAll:SetActiveStyle(self._scope == "all")
@@ -768,6 +784,7 @@ end
 --------------------------------------------------------------------------------
 -- 8. Encrypted Share Export / Import Dialog
 --------------------------------------------------------------------------------
+-- Show the encrypted share export/import dialog with in-game zero-copy transfer buttons.
 function Dialogs:ShowShareDialog(initialMode)
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -845,6 +862,7 @@ function Dialogs:ShowShareDialog(initialMode)
         targetBox:SetPoint("LEFT", 0, 0)
         f.targetBox = targetBox
 
+        -- Encrypt and transmit the active page over the addon channel to a player or group.
         local function sendViaAddon(channel)
             if not ns.ShareTransport then return end
             local page = ns.NoteManager and ns.NoteManager:GetActivePage()
@@ -900,6 +918,7 @@ function Dialogs:ShowShareDialog(initialMode)
         closeBottom:SetPoint("BOTTOMRIGHT", -14, 10)
         closeBottom:SetScript("OnClick", function() f:Hide() end)
 
+        -- Update the share dialog UI and content when switching between Export and Import tabs.
         function f:RefreshMode()
             self.tabExport:SetActiveStyle(self._mode == "export")
             self.tabImport:SetActiveStyle(self._mode == "import")
@@ -989,6 +1008,7 @@ end
 --------------------------------------------------------------------------------
 -- 9. Receive Shared Note Dialog (Clicked from Chat Hyperlink - Zero Copy!)
 --------------------------------------------------------------------------------
+-- Show the preview and one-click import dialog when a player clicks a shared note link in chat.
 function Dialogs:ShowReceiveShareDialog(entry)
     if not entry then
         return

@@ -5,6 +5,7 @@ end
 
 local ChecklistEditor = {}
 
+-- Create the pooled checklist editor with batch controls and persistent bottom add-item input.
 function ChecklistEditor:Create(parent)
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -94,6 +95,7 @@ function ChecklistEditor:Create(parent)
         end
     end)
 
+    -- Append the text from the bottom input box as a new checklist item and retain focus.
     local function submitNewItem()
         if not container._page then
             return
@@ -182,6 +184,7 @@ function ChecklistEditor:Create(parent)
                 ns.NoteManager:UpdateChecklistItem(row._pageId, row._item.id, nil, selfCb:GetChecked())
             end
         end)
+        -- Persist inline edits made to a checklist row's text field.
         local function commitRowEdit(selfBox)
             if row._pageId and row._item then
                 local newTxt = selfBox:GetText() or ""
@@ -225,11 +228,13 @@ function ChecklistEditor:Create(parent)
         end
     end)
 
+    -- Bind a checklist page to the editor and refresh its rows.
     function container:LoadPage(page)
         self._page = page
         self:Refresh()
     end
 
+    -- Render all visible checklist items into pooled row frames according to filter/sort settings.
     function container:Refresh()
         self._pool:ReleaseAll()
         local hideDone = ns.Storage and ns.Storage:GetSetting("hideCompleted") or false
@@ -275,6 +280,7 @@ function ChecklistEditor:Create(parent)
         self.content:SetHeight(math.max(40, math.abs(y) + 8))
     end
 
+    -- Return the default EditBox (bottom add-item input) for quick insertion.
     function container:GetDefaultEditBox()
         return self.addInput
     end

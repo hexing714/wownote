@@ -6,6 +6,7 @@ end
 --------------------------------------------------------------------------------
 -- Public Entrypoints (used by Bindings.xml, Slash Commands, and Capture Modules)
 --------------------------------------------------------------------------------
+-- Toggle visibility of the main wownote window.
 function ns:ToggleMainFrame()
     ns.SafeCall("WowNote:ToggleMainFrame", function()
         if ns.MainFrame then
@@ -14,6 +15,7 @@ function ns:ToggleMainFrame()
     end)
 end
 
+-- Create a new note page, select it, and open the main window.
 function ns:CreateNewPageAndOpen(title)
     ns.SafeCall("WowNote:CreateNewPageAndOpen", function()
         local page = ns.NoteManager:CreatePage({ title = title })
@@ -25,6 +27,7 @@ function ns:CreateNewPageAndOpen(title)
     end)
 end
 
+-- Open the diagnostics and bug report dialog on the specified tab.
 function ns:OpenDiagWindow(tab)
     ns.SafeCall("WowNote:OpenDiagWindow", function()
         if ns.Dialogs then
@@ -33,6 +36,7 @@ function ns:OpenDiagWindow(tab)
     end)
 end
 
+-- Insert raw text at the active editor cursor or append it directly to the active page.
 function ns:InsertRawTextIntoNote(text, showNotice)
     if not text or text == "" then
         return false
@@ -84,6 +88,7 @@ function ns:InsertRawTextIntoNote(text, showNotice)
     return true
 end
 
+-- Record a captured entity into recent history, format it, and insert it into the active note.
 function ns:InsertEntityIntoNote(entity, showNotice)
     if not entity then
         return false
@@ -95,6 +100,7 @@ function ns:InsertEntityIntoNote(entity, showNotice)
     return self:InsertRawTextIntoNote(formatted, showNotice)
 end
 
+-- Capture the most recently hovered tooltip entity (or mouseover unit) and insert it into the note.
 function ns:CaptureHoveredTooltip()
     ns.SafeCall("WowNote:CaptureHoveredTooltip", function()
         local L = ns.L or {}
@@ -118,6 +124,7 @@ function ns:CaptureHoveredTooltip()
     end)
 end
 
+-- Build a single-line summary of addon memory usage, undo snapshots, and frame pool stats.
 function ns.GetMemorySummary()
     local memStr = "n/a"
     if _G and type(_G.UpdateAddOnMemoryUsage) == "function" and type(_G.GetAddOnMemoryUsage) == "function" then
@@ -160,6 +167,7 @@ end
 --------------------------------------------------------------------------------
 -- Slash Commands (/wn, /wownote)
 --------------------------------------------------------------------------------
+-- Parse and dispatch /wn and /wownote slash commands.
 function ns:HandleSlashCommand(rawMsg)
     ns.SafeCall("SlashCommand", function()
         local L = ns.L or {}

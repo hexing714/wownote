@@ -33,6 +33,7 @@ local Theme = {
     },
 }
 
+-- Apply the flat 1px dark backdrop and border colors to a frame.
 function Theme.ApplyBackdrop(frame, bgColor, borderColor)
     if not frame or not frame.SetBackdrop then
         return
@@ -44,6 +45,7 @@ function Theme.ApplyBackdrop(frame, bgColor, borderColor)
     frame:SetBackdropBorderColor(bd[1], bd[2], bd[3], bd[4] or 1)
 end
 
+-- Create a styled flat button with hover, active-state, and optional tooltip support.
 function Theme.CreateFlatButton(parent, text, width, height, opts)
     opts = opts or {}
     local btn = CreateFrame("Button", opts.name, parent, "BackdropTemplate")
@@ -59,6 +61,7 @@ function Theme.CreateFlatButton(parent, text, width, height, opts)
     btn._active = false
     btn._normalBg = opts.bg or Theme.Colors.bgButton
 
+    -- Toggle the button's highlighted active visual style.
     function btn:SetActiveStyle(active)
         self._active = not not active
         local bg = self._active and Theme.Colors.bgButtonAct or self._normalBg
@@ -67,6 +70,7 @@ function Theme.CreateFlatButton(parent, text, width, height, opts)
         self:SetBackdropBorderColor(bd[1], bd[2], bd[3], bd[4] or 1)
     end
 
+    -- Update the button's centered label text.
     function btn:SetButtonText(t)
         self.label:SetText(t or "")
     end
@@ -92,6 +96,7 @@ function Theme.CreateFlatButton(parent, text, width, height, opts)
     return btn
 end
 
+-- Create a styled single-line flat EditBox with placeholder text and focus border highlighting.
 function Theme.CreateFlatEditBox(parent, width, height, placeholder)
     local box = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
     box:SetSize(width or 180, height or 24)
@@ -106,6 +111,7 @@ function Theme.CreateFlatEditBox(parent, width, height, placeholder)
     ph:SetTextColor(Theme.Colors.textMuted[1], Theme.Colors.textMuted[2], Theme.Colors.textMuted[3], 0.8)
     box.placeholder = ph
 
+    -- Show or hide the placeholder overlay based on whether the EditBox is empty.
     local function updatePlaceholder(selfBox)
         local txt = selfBox:GetText() or ""
         if txt == "" then

@@ -5,6 +5,7 @@ end
 
 local Sidebar = {}
 
+-- Create the left sidebar panel containing the New Page button, search box, and pooled page list.
 function Sidebar:Create(parent)
     local Theme = ns.Theme
     local L = ns.L or {}
@@ -101,6 +102,7 @@ function Sidebar:Create(parent)
         btn._isActive = false
     end)
 
+    -- Display the right-click context menu for a sidebar page entry.
     function panel:OpenPageContextMenu(anchor, page)
         local isChar = (page.scope == "char")
         ns.Dialogs:ShowContextMenu(anchor, {
@@ -157,6 +159,7 @@ function Sidebar:Create(parent)
         })
     end
 
+    -- Rebuild the visible sidebar page list using the current search query and pooled buttons.
     function panel:Refresh()
         if not ns.NoteManager then
             return

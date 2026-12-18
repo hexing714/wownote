@@ -5,10 +5,12 @@ end
 
 local SelfTest = {}
 
+-- Run in-game API availability and core module self-tests and return a structured report.
 function SelfTest:Run()
     local results = {}
     local passed, failed, warned = 0, 0, 0
 
+    -- Record an individual self-test check result and update summary counters.
     local function record(name, status, detail)
         results[#results + 1] = {
             name = name,
@@ -24,6 +26,7 @@ function SelfTest:Run()
         end
     end
 
+    -- Verify whether a WoW global or namespace API symbol is available.
     local function checkAPI(label, obj, field)
         local target = obj
         if field then

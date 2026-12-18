@@ -28,6 +28,7 @@ end
 --------------------------------------------------------------------------------
 -- Utility Helpers (Lua 5.1 safe)
 --------------------------------------------------------------------------------
+-- Return the current Unix timestamp in seconds.
 function ns.GetTimestamp()
     if time then
         return time()
@@ -35,6 +36,7 @@ function ns.GetTimestamp()
     return os.time()
 end
 
+-- Format a Unix timestamp as HH:MM:SS.
 function ns.FormatTime(ts)
     if not ts then
         return "--:--:--"
@@ -45,6 +47,7 @@ function ns.FormatTime(ts)
     return os.date("%H:%M:%S", ts)
 end
 
+-- Format a Unix timestamp as YYYY-MM-DD HH:MM:SS.
 function ns.FormatDateTime(ts)
     if not ts then
         return "----/--/-- --:--:--"
@@ -55,6 +58,7 @@ function ns.FormatDateTime(ts)
     return os.date("%Y-%m-%d %H:%M:%S", ts)
 end
 
+-- Strip leading and trailing whitespace from a string.
 function ns.Trim(str)
     if type(str) ~= "string" then
         return ""
@@ -62,6 +66,7 @@ function ns.Trim(str)
     return (str:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+-- Escape Lua pattern metacharacters in a string for literal matching.
 function ns.EscapePattern(str)
     if type(str) ~= "string" then
         return ""
@@ -69,6 +74,7 @@ function ns.EscapePattern(str)
     return (str:gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1"))
 end
 
+-- Recursively deep-copy a table while handling cyclic references.
 function ns.DeepCopy(orig, seen)
     if type(orig) ~= "table" then
         return orig
@@ -85,6 +91,7 @@ function ns.DeepCopy(orig, seen)
     return copy
 end
 
+-- Capture a formatted call stack trace using WoW debugstack or standard debug.traceback.
 function ns.GetStackTrace(level)
     if debugstack then
         return debugstack((level or 2), 12, 6)
@@ -95,6 +102,7 @@ function ns.GetStackTrace(level)
     return "(stack unavailable)"
 end
 
+-- Print a prefixed message to the default chat frame or stdout.
 function ns.Print(msg)
     local prefix = "|cff4fc3f7[wownote]|r "
     if DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.AddMessage then
@@ -115,11 +123,13 @@ local _scA1, _scA2, _scA3, _scA4
 local _scExtra = nil
 local _scStack = nil
 
+-- Error handler for xpcall that captures the current stack trace.
 local function _scErrHandler(err)
     _scStack = ns.GetStackTrace(3)
     return tostring(err)
 end
 
+-- Zero-allocation trampoline that invokes the pending SafeCall target function.
 local function _scTrampoline()
     local fn = _scFn
     local n = _scArgCount
@@ -138,6 +148,7 @@ local function _scTrampoline()
     end
 end
 
+-- Record a captured SafeCall error in the logger and notify listeners.
 local function _reportSafeCallError(context, errMsgRaw, stack)
     ns.errorCount = (ns.errorCount or 0) + 1
     local errMsg = string.format("[%s] %s", tostring(context or "unknown"), tostring(errMsgRaw))
@@ -151,6 +162,7 @@ local function _reportSafeCallError(context, errMsgRaw, stack)
     end
 end
 
+-- Execute a function under xpcall with zero-allocation fast path and structured error capture.
 function ns.SafeCall(context, fn, a1, a2, a3, a4, ...)
     if type(fn) ~= "function" then
         return false, "not a function"
@@ -215,6 +227,7 @@ end
 --------------------------------------------------------------------------------
 -- Debounce: Event-driven timer without OnUpdate polling (zero-alloc per trigger)
 --------------------------------------------------------------------------------
+-- Create a debounced wrapper around a callback using C_Timer without OnUpdate polling.
 function ns.Debounce(delaySec, fn)
     local token = 0
     local firedToken = 0
@@ -222,6 +235,7 @@ function ns.Debounce(delaySec, fn)
     local lastA1, lastA2, lastA3 = nil, nil, nil
     local lastArgCount = 0
 
+    -- Execute the debounced callback if no newer trigger has superseded it.
     local function runDebounced()
         if firedToken ~= token then
             return
@@ -276,11 +290,13 @@ local EventBus = {}
 EventBus._listeners = {}
 EventBus._emitting = {}
 
+-- Check whether any listeners are registered for the given event name.
 function EventBus:HasListeners(event)
     local list = self._listeners[event]
     return list ~= nil and #list > 0
 end
 
+-- Subscribe a listener function (and optional owner) to an internal event.
 function EventBus:Register(event, fn, owner)
     if type(event) ~= "string" or type(fn) ~= "function" then
         return
@@ -304,6 +320,7 @@ function EventBus:Register(event, fn, owner)
     list[#list + 1] = { fn = fn, owner = owner }
 end
 
+-- Unsubscribe a listener function from an internal event.
 function EventBus:Unregister(event, fn)
     local list = self._listeners[event]
     if not list then
@@ -322,6 +339,7 @@ function EventBus:Unregister(event, fn)
     end
 end
 
+-- Dispatch an internal event to all registered listeners safely.
 function EventBus:Emit(event, a1, a2, a3)
     local list = self._listeners[event]
     if not list or #list == 0 then
@@ -340,6 +358,7 @@ function EventBus:Emit(event, a1, a2, a3)
     self._emitting[event] = prevEmitting
 end
 
+-- Remove all registered listeners from the event bus.
 function EventBus:Clear()
     self._listeners = {}
     self._emitting = {}
@@ -350,6 +369,7 @@ ns.EventBus = EventBus
 --------------------------------------------------------------------------------
 -- FramePool: Reusable UI widget pool (Zero frame leak, Zero OnUpdate)
 --------------------------------------------------------------------------------
+-- Create a reusable UI frame pool to avoid repeated frame creation and memory leaks.
 function ns.CreateFramePool(createFn, resetFn)
     local pool = {
         _inactive = {},
@@ -359,6 +379,7 @@ function ns.CreateFramePool(createFn, resetFn)
         _totalCreated = 0,
     }
 
+    -- Acquire a pooled frame or create a new one if the inactive list is empty.
     function pool:Acquire(...)
         local obj = table.remove(self._inactive)
         if not obj then
@@ -372,6 +393,7 @@ function ns.CreateFramePool(createFn, resetFn)
         return obj
     end
 
+    -- Reset, hide, and return an active frame back to the pool.
     function pool:Release(obj)
         if not obj or not self._active[obj] then
             return
@@ -389,6 +411,7 @@ function ns.CreateFramePool(createFn, resetFn)
         self._inactive[#self._inactive + 1] = obj
     end
 
+    -- Release all currently active frames back into the pool.
     function pool:ReleaseAll()
         local toRelease = {}
         for obj in pairs(self._active) do
@@ -399,6 +422,7 @@ function ns.CreateFramePool(createFn, resetFn)
         end
     end
 
+    -- Return active count, inactive count, and total created count for the pool.
     function pool:GetStats()
         local activeCount = 0
         for _ in pairs(self._active) do

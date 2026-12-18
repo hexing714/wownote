@@ -39,6 +39,7 @@ local DEFAULT_CHAR_DB = {
     },
 }
 
+-- Recursively populate missing fields in target table from defaults.
 local function applyDefaults(target, defaults)
     for k, v in pairs(defaults) do
         if target[k] == nil then
@@ -53,6 +54,7 @@ local function applyDefaults(target, defaults)
     end
 end
 
+-- Migrate account-wide SavedVariables schema to the current version.
 function Storage:MigrateAccountDB(db)
     local ver = tonumber(db.schemaVersion) or 0
     if ver < 1 then
@@ -66,6 +68,7 @@ function Storage:MigrateAccountDB(db)
     db.schemaVersion = ns.SCHEMA_VERSION or 1
 end
 
+-- Migrate per-character SavedVariables schema to the current version.
 function Storage:MigrateCharDB(cdb)
     local ver = tonumber(cdb.schemaVersion) or 0
     if ver < 1 then
@@ -76,6 +79,7 @@ function Storage:MigrateCharDB(cdb)
     cdb.schemaVersion = ns.SCHEMA_VERSION or 1
 end
 
+-- Initialize account and character databases, apply defaults, and sync logger level.
 function Storage:Init(customDB, customCharDB)
     if customDB then
         self.db = customDB
@@ -114,6 +118,7 @@ function Storage:Init(customDB, customCharDB)
     return self.db, self.charDB
 end
 
+-- Retrieve an account-wide setting value with default fallback.
 function Storage:GetSetting(key)
     if not self.db or not self.db.settings then
         return DEFAULT_SETTINGS[key]
@@ -124,6 +129,7 @@ function Storage:GetSetting(key)
     return self.db.settings[key]
 end
 
+-- Update an account-wide setting and optionally emit SETTING_CHANGED.
 function Storage:SetSetting(key, value, silent)
     if not self.db then
         return
@@ -135,6 +141,7 @@ function Storage:SetSetting(key, value, silent)
     end
 end
 
+-- Build a compact single-line summary of current settings for diagnostic reports.
 function Storage:GetSettingsSummary()
     if not self.db or not self.db.settings then
         return "(uninitialized)"
@@ -152,6 +159,7 @@ function Storage:GetSettingsSummary()
     )
 end
 
+-- Retrieve persisted main window position and dimensions for the current character.
 function Storage:GetWindowState()
     if not self.charDB then
         return ns.DeepCopy(DEFAULT_CHAR_DB.window)
@@ -160,6 +168,7 @@ function Storage:GetWindowState()
     return self.charDB.window
 end
 
+-- Persist main window anchor point, offset, and dimensions to character storage.
 function Storage:SaveWindowState(point, relPoint, x, y, width, height)
     if not self.charDB then
         return
@@ -174,6 +183,7 @@ function Storage:SaveWindowState(point, relPoint, x, y, width, height)
     }
 end
 
+-- Reset persisted main window position and size to default values.
 function Storage:ResetWindowState()
     if not self.charDB then
         return
@@ -184,6 +194,7 @@ function Storage:ResetWindowState()
     end
 end
 
+-- Retrieve persisted minimap button angle and visibility state.
 function Storage:GetMinimapState()
     if not self.charDB then
         return ns.DeepCopy(DEFAULT_CHAR_DB.minimap)
@@ -192,16 +203,19 @@ function Storage:GetMinimapState()
     return self.charDB.minimap
 end
 
+-- Record the ID of the most recently viewed page for the current character.
 function Storage:SetLastViewedPageId(pageId)
     if self.charDB then
         self.charDB.lastViewedPageId = pageId
     end
 end
 
+-- Return the ID of the most recently viewed page for the current character.
 function Storage:GetLastViewedPageId()
     return self.charDB and self.charDB.lastViewedPageId or nil
 end
 
+-- Return whether the quick-insert toolbar is visible for the current character.
 function Storage:GetQuickBarVisible()
     if not self.charDB then
         return true
@@ -212,12 +226,14 @@ function Storage:GetQuickBarVisible()
     return self.charDB.quickBarVisible
 end
 
+-- Persist quick-insert toolbar visibility for the current character.
 function Storage:SetQuickBarVisible(visible)
     if self.charDB then
         self.charDB.quickBarVisible = not not visible
     end
 end
 
+-- Return the backing database table for either "char" or "account" scope.
 function Storage:GetScopeStore(scope)
     if scope == "char" then
         return self.charDB
